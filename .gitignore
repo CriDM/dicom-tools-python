@@ -45,3 +45,4 @@ pazienti/
 *.ima
 DICOMDIR
 dicomdir
+*.csv
