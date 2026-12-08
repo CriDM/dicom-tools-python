@@ -36,6 +36,9 @@ TAG_META = {
     "serie_numero":           "SeriesNumber",
     "serie_descrizione":      "SeriesDescription",
     "numero_immagini":        None,   # calcolato a parte
+    "acquisizione_data":      "AcquisitionDate",
+    "acquisizione_ora":       "AcquisitionTime",
+    "creazione_cd_data":      "InstanceCreationDate",
     "spessore_fetta_mm":      "SliceThickness",
     "kv":                     "KVP",
     "mas":                    "Exposure",
@@ -192,7 +195,7 @@ def estrai_metadati_singolo(filepath: str) -> dict:
         except Exception:
             pass
 
-    for campo_data in ("studio_data", "paziente_data_nascita"):
+    for campo_data in ("studio_data", "paziente_data_nascita", "acquisizione_data", "creazione_cd_data"):
         d = meta.get(campo_data, "")
         if len(d) == 8:
             try:
@@ -200,12 +203,13 @@ def estrai_metadati_singolo(filepath: str) -> dict:
             except Exception:
                 pass
 
-    o = meta.get("studio_ora", "")
-    if len(o) >= 6:
-        try:
-            meta["studio_ora"] = datetime.strptime(o[:6], "%H%M%S").strftime("%H:%M:%S")
-        except Exception:
-            pass
+    for campo_ora in ("studio_ora", "acquisizione_ora"):
+        o = meta.get(campo_ora, "")
+        if len(o) >= 6:
+            try:
+                meta[campo_ora] = datetime.strptime(o[:6], "%H%M%S").strftime("%H:%M:%S")
+            except Exception:
+                pass
 
     meta["estratto_il"] = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
     return meta
@@ -319,6 +323,9 @@ def salva_json(meta: dict, dest_dir: Path, nome_cartella: str, totale_immagini: 
                 "modalita":         meta.get("modalita", ""),
             },
             "acquisizione": {
+                "data_esecuzione":    meta.get("acquisizione_data", ""),
+                "ora_esecuzione":     meta.get("acquisizione_ora", ""),
+                "data_creazione_cd":  meta.get("creazione_cd_data", ""),
                 "numero_immagini":    totale_immagini,
                 "spessore_fetta_mm":  meta.get("spessore_fetta_mm", ""),
                 "kv":                 meta.get("kv", ""),
