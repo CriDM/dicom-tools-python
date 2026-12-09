@@ -9,8 +9,9 @@ Caratteristiche principali:
   (tkinter viene importato solo in modalità GUI).
 - Raggruppamento per (StudyInstanceUID, SeriesInstanceUID) e ordinamento fisico
   delle slice: nessuna sovrascrittura né mescolamento tra serie.
-- Filtro di sicurezza predefinito: esclude serie non-CT, Secondary Capture,
-  Dose Report e immagini con BurnedInAnnotation == "YES".
+- Filtro opzionale (--only-ct): di default include tutte le serie; con
+  --only-ct esclude serie non-CT, Secondary Capture, Dose Report e
+  immagini con BurnedInAnnotation == "YES".
 - Anonimizzazione reale: sovrascrive PatientName/PatientID, svuota i tag PHI,
   rimappa coerentemente Study/Series/FrameOfReference/SOP Instance UID e
   rimuove tutti i tag privati (ds.remove_private_tags()).
@@ -310,7 +311,7 @@ def anonimizza_cartella(
     cartella_destinazione_base: Path | str,
     file_registro_csv: Path | str,
     callback_log: Callable[[str], None] = print,
-    include_non_ct: bool = False,
+    include_non_ct: bool = True,
     inventory_csv: Optional[Path | str] = None,
 ) -> tuple[bool, int, int]:
     """
@@ -537,7 +538,7 @@ def run_batch_cli(
     input_dir: Path,
     output_dir: Path,
     registro_csv: Path,
-    include_non_ct: bool = False,
+    include_non_ct: bool = True,
 ) -> int:
     """Esecuzione batch da terminale (senza dipendenza da Tkinter)."""
     if not input_dir.is_dir():
@@ -601,7 +602,7 @@ def launch_gui() -> None:
             self._cartella_input = tk.StringVar()
             self._cartella_output = tk.StringVar()
             self._file_csv = tk.StringVar(value=str(Path.cwd() / "registro_associazioni_PRIVATO.csv"))
-            self._include_non_ct = tk.BooleanVar(value=False)
+            self._include_non_ct = tk.BooleanVar(value=True)
 
             self._build_ui()
 
@@ -636,7 +637,7 @@ def launch_gui() -> None:
 
             tk.Checkbutton(
                 self,
-                text="Includi anche serie non-CT / Secondary Capture (sconsigliato)",
+                text="Includi anche serie non-CT / Secondary Capture",
                 variable=self._include_non_ct,
                 bg=bg,
                 fg=fg,
@@ -754,7 +755,12 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument(
         "--include-non-ct",
         action="store_true",
-        help="Includi anche serie non-CT / Secondary Capture (disattivato di default)",
+        help="Includi tutte le serie incluse non-CT / Secondary Capture (attivo di default)",
+    )
+    parser.add_argument(
+        "--only-ct",
+        action="store_true",
+        help="Escludi serie non-CT, Secondary Capture, Dose Report e BurnedInAnnotation=YES",
     )
     return parser.parse_args(argv)
 
@@ -777,7 +783,7 @@ def main() -> int:
             input_dir=Path(args.input),
             output_dir=output_dir,
             registro_csv=registro_csv,
-            include_non_ct=args.include_non_ct,
+            include_non_ct=not args.only_ct,
         )
     except ValueError as err:
         print(f"Errore: {err}", file=sys.stderr)
